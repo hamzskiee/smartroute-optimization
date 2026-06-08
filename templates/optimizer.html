@@ -1,0 +1,2223 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SmartRoute Bogor | Dashboard Optimizer</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+              heading: ["Poppins", "sans-serif"],
+            },
+            colors: {
+              brand: {
+                green: "#9df321",
+                greenHover: "#8ce01b",
+                navy: "#0b1221",
+                card: "#151e32",
+                gray: "#f8fafc",
+              },
+            },
+            boxShadow: {
+              soft: "0 20px 40px -15px rgba(0,0,0,0.05)",
+              glow: "0 0 20px rgba(157, 243, 33, 0.4)",
+            },
+          },
+        },
+      };
+    </script>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+
+  <body
+    class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden selection:bg-brand-green selection:text-brand-navy"
+  >
+    <!-- ══════════════════════════════════════════════════
+     NAVBAR — identik dengan index.html
+══════════════════════════════════════════════════ -->
+    <nav
+      id="navbar"
+      class="fixed w-full bg-white/90 backdrop-blur-lg z-50 border-b border-slate-100 shadow-sm"
+    >
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+          <!-- Logo -->
+          <a href="/" class="flex items-center gap-3">
+            <div
+              class="w-9 h-9 bg-brand-navy rounded-full flex items-center justify-center text-white shadow-sm flex-shrink-0"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M13 10V3L4 14h7v7l9-11h-7z"
+                />
+              </svg>
+            </div>
+            <span
+              class="font-heading font-bold text-lg text-brand-navy tracking-tight"
+              >SmartRoute</span
+            >
+          </a>
+
+          <!-- Breadcrumb pill -->
+          <div
+            class="hidden sm:flex items-center gap-2 bg-slate-100 px-4 py-1.5 rounded-full text-[12px] font-semibold text-slate-500"
+          >
+            <a href="/" class="hover:text-brand-navy transition-colors"
+              >Beranda</a
+            >
+            <svg
+              class="w-3 h-3"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M9 5l7 7-7 7"
+              />
+            </svg>
+            <span class="text-brand-navy">Dashboard Optimizer</span>
+          </div>
+
+          <!-- Status badge -->
+          <div
+            class="flex items-center gap-2 text-[12px] font-semibold text-slate-500 border border-slate-200 px-3 py-1.5 rounded-full bg-white"
+          >
+            <span
+              class="w-2 h-2 rounded-full bg-brand-green animate-pulse"
+            ></span>
+            Sistem Aktif
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- ══════════════════════════════════════════════════
+     MAIN LAYOUT
+══════════════════════════════════════════════════ -->
+    <div class="pt-16 min-h-screen flex flex-col">
+      <!-- Page header -->
+      <div class="bg-brand-navy bg-grid py-8 px-4">
+        <div
+          class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+        >
+          <div>
+            <p
+              class="text-[10px] font-bold text-brand-green uppercase tracking-[0.22em] mb-2"
+            >
+              SmartRoute Bogor
+            </p>
+            <h1
+              class="font-heading text-2xl md:text-3xl font-extrabold text-white tracking-tight leading-tight"
+            >
+              Dashboard Optimizer Rute
+            </h1>
+            <p class="text-slate-400 text-[13px] mt-1">
+              Nearest-Neighbor Greedy &mdash; O(n&sup2;) &mdash; Dataset Kota
+              Bogor
+            </p>
+          </div>
+          <div
+            class="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/10 px-4 py-2 rounded-xl text-[12px] text-slate-300 font-mono"
+          >
+            <svg
+              class="w-3.5 h-3.5 text-brand-green"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+              />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+              />
+            </svg>
+            Gudang: {% if warehouse %}{{ warehouse.name }}{% else %}PT Setiaguna
+            DC{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile menu button removed to avoid overlapping map on small screens -->
+
+      <!-- Content area -->
+      <div class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Mobile drawer (hidden on desktop) -->
+        <div
+          id="mobileDrawer"
+          class="mobile-drawer lg:hidden"
+          aria-hidden="true"
+        >
+          <div class="drawer-overlay" id="drawerOverlay"></div>
+          <div class="drawer-panel" role="dialog" aria-modal="true">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-heading text-[15px] font-bold text-brand-navy">
+                Pengaturan & Lokasi
+              </h3>
+              <button
+                id="btn-close-drawer"
+                class="text-slate-500 font-bold px-2 py-1"
+              >
+                Tutup
+              </button>
+            </div>
+            <div id="mobileSidebarContent"></div>
+          </div>
+        </div>
+
+        <!-- ── Error alert ── -->
+        {% if error %}
+        <div
+          class="mb-6 flex items-start gap-3 bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-2xl shadow-sm reveal active"
+        >
+          <svg
+            class="w-5 h-5 flex-shrink-0 mt-0.5"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+            />
+          </svg>
+          <div>
+            <p class="font-semibold text-sm">Periksa Input Anda</p>
+            <p class="text-[13px] mt-0.5">{{ error }}</p>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- ══ GRID UTAMA: Sidebar kiri + Konten kanan ══ -->
+        <div
+          class="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-8 items-start"
+        >
+          <!-- ╔══════════════════════════════╗
+                 ║   SIDEBAR KIRI — Form Input  ║
+                 ╚══════════════════════════════╝ -->
+          <aside
+            id="sidebar"
+            class="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto"
+          >
+            <form action="/optimize" method="POST" id="optimizerForm">
+              <!-- Card: Konfigurasi Kendaraan -->
+              <div
+                class="bg-white rounded-[1.5rem] border border-slate-100 shadow-soft p-6 mb-5 reveal active"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <h3
+                    class="font-heading text-[15px] font-bold text-brand-navy"
+                  >
+                    Konfigurasi Kendaraan
+                  </h3>
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      id="btn-reset-config"
+                      title="Reset konfigurasi"
+                      class="text-[11px] font-bold text-slate-400 hover:text-brand-navy transition-colors flex items-center gap-1"
+                    >
+                      <!-- Phosphor-style: Arrow Counter Clockwise (reset) -->
+                      <svg
+                        class="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 12a9 9 0 1 0-3.4 6.8" />
+                        <polyline points="21 3 21 9 15 9" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-settings"
+                      class="text-[11px] font-bold text-slate-400 hover:text-brand-navy transition-colors flex items-center gap-1"
+                    >
+                      <svg
+                        id="settings-chevron"
+                        class="w-3.5 h-3.5 transition-transform duration-300"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M19 9l-7 7-7-7"
+                        />
+                      </svg>
+                      BBM &amp; Biaya
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Kecepatan -->
+                <div class="mb-1">
+                  <label
+                    class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2"
+                  >
+                    Kecepatan Kendaraan
+                  </label>
+                  <div class="relative">
+                    <input
+                      type="number"
+                      name="speed"
+                      id="speedInput"
+                      value="{{ default_speed | default(40) }}"
+                      data-default="{{ default_speed | default(40) }}"
+                      min="1"
+                      max="120"
+                      class="w-full border border-slate-200 rounded-xl px-4 py-3 pr-16 text-[15px] font-semibold text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-green/40 focus:border-brand-green transition-all bg-slate-50"
+                    />
+                    <span
+                      class="absolute right-4 top-1/2 -translate-y-1/2 text-[12px] font-bold text-slate-400"
+                      >km/h</span
+                    >
+                  </div>
+                  <!-- Slider visual -->
+                  <input
+                    type="range"
+                    id="speedSlider"
+                    min="1"
+                    max="120"
+                    value="{{ default_speed | default(40) }}"
+                    data-default="{{ default_speed | default(40) }}"
+                    class="w-full mt-3 accent-brand-green h-1.5 cursor-pointer"
+                  />
+                  <div
+                    class="flex justify-between text-[10px] text-slate-400 font-semibold mt-1"
+                  >
+                    <span>1</span><span>40</span><span>60</span><span>90</span
+                    ><span>120</span>
+                  </div>
+                </div>
+
+                <!-- Panel BBM yang bisa di-expand -->
+                <div
+                  id="settings-panel"
+                  class="mt-4 pt-4 border-t border-slate-100 space-y-4"
+                >
+                  <div>
+                    <label
+                      class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2"
+                    >
+                      Efisiensi BBM
+                    </label>
+                    <div class="relative">
+                      <input
+                        type="number"
+                        name="km_per_liter"
+                        id="fuelEffInput"
+                        value="{{ default_km_per_liter | default(40) }}"
+                        data-default="{{ default_km_per_liter | default(40) }}"
+                        min="1"
+                        max="100"
+                        step="0.5"
+                        class="w-full border border-slate-200 rounded-xl px-4 py-3 pr-20 text-[15px] font-semibold text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-green/40 focus:border-brand-green transition-all bg-slate-50"
+                      />
+                      <span
+                        class="absolute right-4 top-1/2 -translate-y-1/2 text-[12px] font-bold text-slate-400"
+                        >km/liter</span
+                      >
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2"
+                    >
+                      Harga BBM per Liter
+                    </label>
+                    <div class="relative">
+                      <span
+                        class="absolute left-4 top-1/2 -translate-y-1/2 text-[13px] font-bold text-slate-400"
+                        >Rp</span
+                      >
+                      <!-- Hidden numeric input for form submission -->
+                      <input
+                        type="hidden"
+                        name="fuel_price"
+                        id="fuelPriceInput"
+                        value="{{ default_fuel_price | default(13000) }}"
+                        data-default="{{ default_fuel_price | default(13000) }}"
+                      />
+                      <!-- Visible formatted input (shows thousand separators) -->
+                      <input
+                        type="text"
+                        id="fuelPriceDisplay"
+                        value="{{ default_fuel_price | default(13000) }}"
+                        data-default="{{ default_fuel_price | default(13000) }}"
+                        class="w-full border border-slate-200 rounded-xl px-4 py-3 pl-10 pr-4 text-[15px] font-semibold text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-green/40 focus:border-brand-green transition-all bg-slate-50"
+                      />
+                      <!-- Preview formatted currency (id-ID) -->
+                      <p
+                        id="fuelPricePreview"
+                        class="text-[12px] text-slate-500 mt-2"
+                      >
+                        Rp 0
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card: Pilih Lokasi Tujuan -->
+              <div
+                class="bg-white rounded-[1.5rem] border border-slate-100 shadow-soft p-6 mb-5 reveal active"
+              >
+                <!-- Header -->
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3
+                      class="font-heading text-[15px] font-bold text-brand-navy"
+                    >
+                      Lokasi Tujuan
+                    </h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">
+                      <span id="selectedCount">0</span> lokasi dipilih
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      id="btn-select-all"
+                      class="text-[11px] font-bold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 hover:border-brand-green hover:text-brand-navy transition-all"
+                    >
+                      Pilih Semua
+                    </button>
+                    <button
+                      type="button"
+                      id="btn-reset-locations"
+                      title="Reset lokasi terpilih"
+                      class="text-[11px] font-bold px-3 py-1.5 rounded-lg border border-slate-100 text-slate-400 hover:text-red-600 transition-all flex items-center gap-2"
+                    >
+                      <!-- Phosphor-style: Trash (reset locations) -->
+                      <svg
+                        class="w-4 h-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polyline points="3 6 5 6 21 6" />
+                        <path
+                          d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"
+                        />
+                        <path d="M10 11v6M14 11v6" />
+                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                      </svg>
+                      Reset
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Category CTAs -->
+                <div class="mb-3">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      class="cat-cta text-[12px] font-semibold px-3 py-1 rounded-full border border-slate-200 bg-white text-slate-600"
+                      data-cat="all"
+                    >
+                      Semua
+                    </button>
+                    {% set _cats = locations | map(attribute='category') |
+                    reject('equalto', None) | list | unique %} {% for c in _cats
+                    %} {% if c %}
+                    <button
+                      type="button"
+                      class="cat-cta text-[12px] font-semibold px-3 py-1 rounded-full border border-slate-100 bg-slate-50 text-slate-600"
+                      data-cat="{{ c | lower }}"
+                    >
+                      {{ c }}
+                    </button>
+                    {% endif %} {% endfor %}
+                  </div>
+                </div>
+
+                <!-- Search filter -->
+                <div class="relative mb-4">
+                  <svg
+                    class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                  <input
+                    type="text"
+                    id="searchLoc"
+                    placeholder="Cari lokasi..."
+                    class="w-full pl-9 pr-4 py-2.5 border border-slate-200 rounded-xl text-[13px] text-brand-navy focus:outline-none focus:ring-2 focus:ring-brand-green/40 focus:border-brand-green transition-all bg-slate-50"
+                  />
+                </div>
+
+                <!-- Location list -->
+                <div
+                  class="space-y-2 max-h-72 overflow-y-auto pr-1"
+                  id="locList"
+                  style="
+                    scrollbar-width: thin;
+                    scrollbar-color: #e2e8f0 transparent;
+                  "
+                >
+                  {% for loc in locations %}
+                  <div
+                    class="loc-item"
+                    data-name="{{ loc.name | lower }}"
+                    data-category="{{ loc.category | default('') | lower }}"
+                  >
+                    <input
+                      type="checkbox"
+                      name="locations"
+                      value="{{ loc.id }}"
+                      id="loc_{{ loc.id }}"
+                      class="loc-checkbox sr-only"
+                      {%
+                      if
+                      selected_ids
+                      is
+                      defined
+                      and
+                      loc.id
+                      in
+                      selected_ids
+                      %}checked{%
+                      endif
+                      %}
+                    />
+                    <label
+                      for="loc_{{ loc.id }}"
+                      class="loc-label flex items-center gap-3 p-3 rounded-xl border border-slate-100 bg-slate-50/50 select-none"
+                    >
+                      <div
+                        class="loc-dot w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0 flex items-center justify-center transition-all"
+                      >
+                        <svg
+                          class="loc-check w-2.5 h-2.5 text-brand-navy"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          stroke-width="3.5"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M5 13l4 4L19 7"
+                          />
+                        </svg>
+                      </div>
+                      <div class="flex-1 min-w-0">
+                        <p
+                          class="text-[13px] font-semibold text-brand-navy truncate"
+                        >
+                          {{ loc.name }}
+                        </p>
+                        {% if loc.category is defined %}
+                        <p
+                          class="text-[10px] text-slate-400 font-medium uppercase tracking-wide"
+                        >
+                          {{ loc.category }}
+                        </p>
+                        {% endif %}
+                      </div>
+                      <span
+                        class="text-[10px] font-bold text-slate-300 font-mono flex-shrink-0"
+                        >{{ loc.id }}</span
+                      >
+                    </label>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <!-- ── Urutan Rute Manual (urutan asli user) ── -->
+              <!-- Urutan Pengiriman Manual moved to main content for better visibility on mobile -->
+
+              <!-- Submit button -->
+              <button
+                type="submit"
+                id="submitBtn"
+                class="w-full bg-brand-green hover:bg-brand-greenHover text-brand-navy font-heading font-bold py-4 rounded-[1rem] transition-all shadow-glow hover:shadow-[0_0_28px_rgba(157,243,33,0.55)] hover:-translate-y-0.5 flex items-center justify-center gap-2 text-[15px]"
+              >
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M13 10V3L4 14h7v7l9-11h-7z"
+                  />
+                </svg>
+                Jalankan Algoritma Greedy
+              </button>
+              <p
+                class="text-center text-[11px] text-slate-400 mt-3 font-medium"
+              >
+                Gudang keberangkatan:
+                <span class="text-brand-navy font-semibold"
+                  >{% if warehouse %}{{ warehouse.name }}{% else %}Gudang
+                  Pusat{% endif %}</span
+                >
+              </p>
+            </form>
+          </aside>
+
+          <!-- ╔══════════════════════════════════════╗
+                 ║   KONTEN KANAN — Map + Hasil         ║
+                 ╚══════════════════════════════════════╝ -->
+          <main class="space-y-6">
+            <!-- ── Peta Leaflet ── -->
+            <div
+              class="bg-white rounded-[1.5rem] border border-slate-100 shadow-soft overflow-hidden reveal active"
+            >
+              <!-- Map header -->
+              <div
+                class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"
+              >
+                <div class="flex items-center gap-2.5">
+                  <div
+                    class="w-8 h-8 bg-brand-navy rounded-lg flex items-center justify-center"
+                  >
+                    <svg
+                      class="w-4 h-4 text-brand-green"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+                      />
+                    </svg>
+                  </div>
+                  <div>
+                    <h2
+                      class="font-heading text-[14px] font-bold text-brand-navy"
+                    >
+                      Peta Visualisasi Rute
+                    </h2>
+                    <p class="text-[11px] text-slate-400">
+                      {% if route is defined %} Menampilkan rute {{ (route |
+                      length) - 2 }} titik pengiriman {% else %} Pilih lokasi
+                      dan jalankan algoritma untuk melihat rute {% endif %}
+                    </p>
+                  </div>
+                </div>
+                <!-- Legend -->
+                <div
+                  class="hidden sm:flex items-center gap-4 text-[11px] font-semibold text-slate-500"
+                >
+                  <span class="flex items-center gap-1.5">
+                    <span
+                      class="w-3 h-3 rounded-sm bg-brand-navy border border-brand-green inline-block"
+                    ></span>
+                    Gudang
+                  </span>
+                  <span class="flex items-center gap-1.5">
+                    <span
+                      class="w-3 h-3 rounded-full bg-brand-navy border border-brand-green inline-block"
+                    ></span>
+                    Tujuan
+                  </span>
+                  <span class="flex items-center gap-1.5">
+                    <span class="w-8 h-0.5 bg-brand-green inline-block"></span>
+                    Rute Greedy
+                  </span>
+                </div>
+              </div>
+              <!-- Peta -->
+              <div class="p-3">
+                <div
+                  id="map"
+                  class="h-[220px] sm:h-[300px] md:h-[400px] w-full rounded-[1.25rem] relative z-10"
+                ></div>
+              </div>
+            </div>
+
+            <!-- ── HASIL OPTIMASI (hanya tampil jika route ada) ── -->
+            {% if route is defined %}
+            <div id="result-section" class="space-y-6">
+              <!-- ── Stat cards ── -->
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- Jarak Greedy -->
+                <div
+                  class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft p-5 reveal active"
+                >
+                  <p
+                    class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3"
+                  >
+                    Total Jarak
+                  </p>
+                  <p
+                    class="font-heading text-3xl font-extrabold text-brand-navy stat-num"
+                    data-target="{{ total_distance }}"
+                  >
+                    0<span class="text-base font-semibold text-slate-400 ml-1"
+                      >km</span
+                    >
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-2 font-medium">
+                    Rute Greedy
+                  </p>
+                </div>
+                <!-- Waktu -->
+                <div
+                  class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft p-5 reveal active"
+                >
+                  <p
+                    class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3"
+                  >
+                    Estimasi Waktu
+                  </p>
+                  <p
+                    class="font-heading text-3xl font-extrabold text-brand-navy stat-num"
+                    data-target="{{ estimated_time }}"
+                  >
+                    0<span class="text-base font-semibold text-slate-400 ml-1"
+                      >mnt</span
+                    >
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-2 font-medium">
+                    @ {{ speed }} km/h
+                  </p>
+                </div>
+                <!-- Konsumsi BBM -->
+                <div
+                  class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft p-5 reveal active"
+                >
+                  <p
+                    class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3"
+                  >
+                    Konsumsi BBM
+                  </p>
+                  <p
+                    class="font-heading text-3xl font-extrabold text-brand-navy stat-num"
+                    data-target="{{ estimated_fuel }}"
+                  >
+                    0<span class="text-base font-semibold text-slate-400 ml-1"
+                      >L</span
+                    >
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-2 font-medium">
+                    {{ km_per_liter }} km/liter
+                  </p>
+                </div>
+                <!-- Efisiensi -->
+                <div
+                  class="bg-brand-navy rounded-[1.25rem] border border-brand-navy shadow-soft p-5 reveal active"
+                >
+                  <p
+                    class="text-[10px] font-bold text-brand-green uppercase tracking-widest mb-3"
+                  >
+                    Efisiensi
+                  </p>
+                  <p
+                    class="font-heading text-3xl font-extrabold text-white stat-num"
+                    {%
+                    if
+                    saved_pct
+                  >
+                    0 %}data-target="{{ saved_pct }}"{% endif %}> {% if
+                    saved_pct > 0 %} 0<span
+                      class="text-base font-semibold text-brand-green ml-0.5"
+                      >%</span
+                    >
+                    {% else %} &mdash; {% endif %}
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-2 font-medium">
+                    vs Rute Manual
+                  </p>
+                </div>
+              </div>
+
+              <!-- ── Penghematan saving bar ── -->
+              {% if saved_km > 0 %}
+              <div
+                class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft p-6 reveal active"
+              >
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <h3
+                      class="font-heading text-[14px] font-bold text-brand-navy"
+                    >
+                      Ringkasan Penghematan
+                    </h3>
+                    <p class="text-[12px] text-slate-400 mt-0.5">
+                      Greedy menghasilkan rute lebih efisien dari urutan manual
+                    </p>
+                  </div>
+                  <span
+                    class="bg-brand-green/20 text-brand-navy text-[11px] font-bold px-3 py-1.5 rounded-full border border-brand-green/30"
+                  >
+                    Greedy Lebih Baik
+                  </span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <!-- Hemat jarak -->
+                  <div
+                    class="bg-slate-50 rounded-xl p-4 border border-slate-100"
+                  >
+                    <p
+                      class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1"
+                    >
+                      Hemat Jarak
+                    </p>
+                    <p
+                      class="font-heading text-xl font-extrabold text-green-600"
+                    >
+                      -{{ saved_km }} km
+                    </p>
+                  </div>
+                  <!-- Hemat waktu -->
+                  <div
+                    class="bg-slate-50 rounded-xl p-4 border border-slate-100"
+                  >
+                    <p
+                      class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1"
+                    >
+                      Hemat Waktu
+                    </p>
+                    <p
+                      class="font-heading text-xl font-extrabold text-green-600"
+                    >
+                      -{{ saved_min }} mnt
+                    </p>
+                  </div>
+                  <!-- Hemat BBM -->
+                  <div
+                    class="bg-slate-50 rounded-xl p-4 border border-slate-100"
+                  >
+                    <p
+                      class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1"
+                    >
+                      Hemat BBM
+                    </p>
+                    <p
+                      class="font-heading text-xl font-extrabold text-green-600"
+                    >
+                      -{{ saved_fuel }} L
+                    </p>
+                  </div>
+                  <!-- Hemat biaya -->
+                  <div
+                    class="bg-slate-50 rounded-xl p-4 border border-slate-100"
+                  >
+                    <p
+                      class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1"
+                    >
+                      Hemat Biaya
+                    </p>
+                    <p
+                      class="font-heading text-xl font-extrabold text-green-600"
+                    >
+                      Rp {{ "{:,.0f}".format(saved_cost) }}
+                    </p>
+                  </div>
+                </div>
+                <!-- Progress bar efisiensi -->
+                <div class="mt-4">
+                  <div
+                    class="flex justify-between text-[11px] font-semibold text-slate-400 mb-1.5"
+                  >
+                    <span>Efisiensi Jarak</span>
+                    <span class="text-brand-navy">{{ saved_pct }}%</span>
+                  </div>
+                  <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      class="saving-bar-fill h-full bg-brand-green rounded-full"
+                      style="width: {{ [saved_pct, 100] | min }}%"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+              {% endif %}
+
+              <!-- ── Perbandingan Greedy vs Manual ── -->
+              <div
+                class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft p-6 reveal active"
+              >
+                <h3
+                  class="font-heading text-[14px] font-bold text-brand-navy mb-5"
+                >
+                  Perbandingan Rute: Greedy vs Manual
+                </h3>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-[13px] border-collapse">
+                    <thead>
+                      <tr
+                        class="bg-slate-50 border border-slate-100 rounded-xl"
+                      >
+                        <th
+                          class="text-left px-4 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest rounded-l-xl"
+                        >
+                          Metrik
+                        </th>
+                        <th
+                          class="text-right px-4 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest"
+                        >
+                          Rute Manual
+                        </th>
+                        <th
+                          class="text-right px-4 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest"
+                        >
+                          Rute Greedy
+                        </th>
+                        <th
+                          class="text-right px-4 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest rounded-r-xl"
+                        >
+                          Selisih
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50">
+                      <tr>
+                        <td
+                          class="px-4 py-3 font-semibold text-slate-600 border-l-2 border-transparent"
+                        >
+                          Jarak Tempuh
+                        </td>
+                        <td class="px-4 py-3 text-right text-slate-500">
+                          {{ manual_distance }} km
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right font-bold text-brand-navy"
+                        >
+                          {{ total_distance }} km
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right {% if saved_km > 0 %}better{% elif saved_km < 0 %}worse{% endif %}"
+                        >
+                          {% if saved_km > 0 %}-{{ saved_km }} km{% elif
+                          saved_km < 0 %}+{{ saved_km|abs }} km{% else %}Sama{%
+                          endif %}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td
+                          class="px-4 py-3 font-semibold text-slate-600 border-l-2 border-transparent"
+                        >
+                          Waktu Tempuh
+                        </td>
+                        <td class="px-4 py-3 text-right text-slate-500">
+                          {{ manual_time }} mnt
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right font-bold text-brand-navy"
+                        >
+                          {{ estimated_time }} mnt
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right {% if saved_min > 0 %}better{% elif saved_min < 0 %}worse{% endif %}"
+                        >
+                          {% if saved_min > 0 %}-{{ saved_min }} mnt{% elif
+                          saved_min < 0 %}+{{ saved_min|abs }} mnt{% else
+                          %}Sama{% endif %}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td
+                          class="px-4 py-3 font-semibold text-slate-600 border-l-2 border-transparent"
+                        >
+                          Konsumsi BBM
+                        </td>
+                        <td class="px-4 py-3 text-right text-slate-500">
+                          {{ manual_fuel }} L
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right font-bold text-brand-navy"
+                        >
+                          {{ estimated_fuel }} L
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right {% if saved_fuel > 0 %}better{% elif saved_fuel < 0 %}worse{% endif %}"
+                        >
+                          {% if saved_fuel > 0 %}-{{ saved_fuel }} L{% elif
+                          saved_fuel < 0 %}+{{ saved_fuel|abs }} L{% else
+                          %}Sama{% endif %}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td
+                          class="px-4 py-3 font-semibold text-slate-600 border-l-2 border-transparent"
+                        >
+                          Estimasi Biaya BBM
+                        </td>
+                        <td class="px-4 py-3 text-right text-slate-500">
+                          Rp {{ "{:,.0f}".format(manual_cost) }}
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right font-bold text-brand-navy"
+                        >
+                          Rp {{ "{:,.0f}".format(estimated_cost) }}
+                        </td>
+                        <td
+                          class="px-4 py-3 text-right {% if saved_cost > 0 %}better{% elif saved_cost < 0 %}worse{% endif %}"
+                        >
+                          {% if saved_cost > 0 %}-Rp {{
+                          "{:,.0f}".format(saved_cost) }}{% elif saved_cost < 0
+                          %}+Rp {{ "{:,.0f}".format(saved_cost|abs) }}{% else
+                          %}Sama{% endif %}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- ── Urutan Rute Greedy ── -->
+              <div
+                class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft p-6 reveal active"
+              >
+                <div class="flex items-center justify-between mb-5">
+                  <h3
+                    class="font-heading text-[14px] font-bold text-brand-navy"
+                  >
+                    Urutan Pengiriman Greedy
+                  </h3>
+                  <div class="flex items-center gap-3">
+                    <span
+                      class="text-[11px] font-bold text-slate-400 bg-slate-50 border border-slate-200 px-3 py-1 rounded-full"
+                    >
+                      {{ route | length - 2 }} titik
+                    </span>
+                    <button
+                      id="btn-toggle-manual"
+                      class="text-[12px] font-semibold text-slate-600 bg-white border border-slate-200 px-3 py-1 rounded-full hover:bg-slate-50"
+                    >
+                      Tampilkan Rute Manual
+                    </button>
+                  </div>
+                </div>
+                <!-- Step visual horizontal scroll -->
+                <div
+                  class="flex items-center gap-0 overflow-x-auto pb-3"
+                  style="
+                    scrollbar-width: thin;
+                    scrollbar-color: #e2e8f0 transparent;
+                  "
+                >
+                  {% for stop in route %}
+                  <div class="flex items-center flex-shrink-0">
+                    <!-- Node -->
+                    <div class="flex flex-col items-center gap-1.5">
+                      {% if stop.is_warehouse %}
+                      <div
+                        class="w-9 h-9 rounded-lg bg-brand-navy border-2 border-brand-green flex items-center justify-center shadow-sm flex-shrink-0"
+                      >
+                        <svg
+                          class="w-4 h-4 text-brand-green"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                          />
+                        </svg>
+                      </div>
+                      {% else %}
+                      <div
+                        class="w-9 h-9 rounded-full bg-brand-navy border-2 border-brand-green flex items-center justify-center shadow-sm flex-shrink-0"
+                      >
+                        <span
+                          class="text-brand-green font-heading font-bold text-[11px]"
+                          >{{ stop.stop_number }}</span
+                        >
+                      </div>
+                      {% endif %}
+                      <p
+                        class="text-[10px] font-semibold text-slate-600 text-center max-w-[64px] leading-tight truncate"
+                      >
+                        {{ stop.name | truncate(12, true, '') }}
+                      </p>
+                    </div>
+                    <!-- Connector arrow -->
+                    {% if not loop.last %}
+                    <div class="flex items-center mx-1 flex-shrink-0">
+                      <div class="w-8 h-0.5 bg-brand-green/40"></div>
+                      <svg
+                        class="w-3 h-3 text-brand-green -ml-1"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
+                          clip-rule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                    {% endif %}
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <!-- Insert Manual Route (moved from sidebar) -->
+              <div
+                class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft p-6 mt-4 reveal active"
+              >
+                <div class="flex items-center justify-between mb-5">
+                  <h3
+                    class="font-heading text-[14px] font-bold text-brand-navy"
+                  >
+                    Urutan Pengiriman Manual
+                  </h3>
+                  <span
+                    class="text-[11px] font-bold text-slate-400 bg-slate-50 border border-slate-200 px-3 py-1 rounded-full"
+                    >{{ manual_route | length - 2 }} titik</span
+                  >
+                </div>
+                <div
+                  class="flex items-center gap-0 overflow-x-auto pb-3"
+                  style="
+                    scrollbar-width: thin;
+                    scrollbar-color: #e2e8f0 transparent;
+                  "
+                >
+                  {% for stop in manual_route %}
+                  <div class="flex items-center flex-shrink-0">
+                    <div class="flex flex-col items-center gap-1.5">
+                      {% if stop.is_warehouse %}
+                      <div
+                        class="w-9 h-9 rounded-lg bg-slate-800 border-2 border-slate-300 flex items-center justify-center shadow-sm flex-shrink-0"
+                      >
+                        <svg
+                          class="w-4 h-4 text-white"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                          />
+                        </svg>
+                      </div>
+                      {% else %}
+                      <div
+                        class="w-9 h-9 rounded-full bg-slate-800 border-2 border-slate-300 flex items-center justify-center shadow-sm flex-shrink-0"
+                      >
+                        <span
+                          class="text-white font-heading font-bold text-[11px]"
+                          >{{ stop.stop_number }}</span
+                        >
+                      </div>
+                      {% endif %}
+                      <p
+                        class="text-[10px] font-semibold text-slate-600 text-center max-w-[64px] leading-tight truncate"
+                      >
+                        {{ stop.name | truncate(12, true, '') }}
+                      </p>
+                    </div>
+                    {% if not loop.last %}
+                    <div class="flex items-center mx-1 flex-shrink-0">
+                      <div class="w-8 h-0.5 bg-slate-300"></div>
+                      <svg
+                        class="w-3 h-3 text-slate-400 -ml-1"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
+                        <path
+                          fill-rule="evenodd"
+                          d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z"
+                          clip-rule="evenodd"
+                        />
+                      </svg>
+                    </div>
+                    {% endif %}
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <!-- ── Tabel Detail Segmen ── -->
+              <div
+                class="bg-white rounded-[1.25rem] border border-slate-100 shadow-soft overflow-hidden reveal active"
+              >
+                <div
+                  class="px-6 py-5 border-b border-slate-100 flex items-center justify-between"
+                >
+                  <h3
+                    class="font-heading text-[14px] font-bold text-brand-navy"
+                  >
+                    Detail Segmen Perjalanan
+                  </h3>
+                  <span class="text-[11px] font-bold text-slate-400"
+                    >{{ step_details | length }} segmen</span
+                  >
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-[13px] border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50">
+                        <th
+                          class="text-left px-5 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest w-10"
+                        >
+                          #
+                        </th>
+                        <th
+                          class="text-left px-4 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest"
+                        >
+                          Dari
+                        </th>
+                        <th
+                          class="text-left px-4 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest"
+                        >
+                          Ke
+                        </th>
+                        <th
+                          class="text-right px-4 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest"
+                        >
+                          Jarak
+                        </th>
+                        <th
+                          class="text-right px-5 py-3 font-bold text-[10px] text-slate-400 uppercase tracking-widest"
+                        >
+                          Waktu
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50">
+                      {% for step in step_details %}
+                      <tr class="transition-colors">
+                        <td class="px-5 py-3.5 border-l-2 border-transparent">
+                          <span
+                            class="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-500 font-mono"
+                          >
+                            {{ step.step }}
+                          </span>
+                        </td>
+                        <td class="px-4 py-3.5">
+                          <p class="font-semibold text-brand-navy">
+                            {{ step.from_name }}
+                          </p>
+                          <p class="text-[10px] text-slate-400 font-mono">
+                            {{ step.from_id }}
+                          </p>
+                        </td>
+                        <td class="px-4 py-3.5">
+                          <p class="font-semibold text-brand-navy">
+                            {{ step.to_name }}
+                          </p>
+                          <p class="text-[10px] text-slate-400 font-mono">
+                            {{ step.to_id }}
+                          </p>
+                        </td>
+                        <td
+                          class="px-4 py-3.5 text-right font-semibold text-slate-700 font-mono"
+                        >
+                          {{ step.distance_km }} km
+                        </td>
+                        <td
+                          class="px-5 py-3.5 text-right font-semibold text-slate-700 font-mono"
+                        >
+                          {{ step.time_minutes }} mnt
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                    <!-- Total row -->
+                    <tfoot>
+                      <tr class="bg-brand-navy/5 border-t-2 border-slate-200">
+                        <td
+                          colspan="3"
+                          class="px-5 py-4 font-heading font-bold text-[12px] text-brand-navy uppercase tracking-wider"
+                        >
+                          Total Keseluruhan
+                        </td>
+                        <td
+                          class="px-4 py-4 text-right font-heading font-extrabold text-brand-navy"
+                        >
+                          {{ total_distance }} km
+                        </td>
+                        <td
+                          class="px-5 py-4 text-right font-heading font-extrabold text-brand-navy"
+                        >
+                          {{ estimated_time }} mnt
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <!-- /result-section -->
+            {% else %}
+            <!-- ── Empty state ── -->
+            <div
+              class="bg-white rounded-[1.5rem] border border-slate-100 shadow-soft p-16 flex flex-col items-center justify-center text-center reveal active"
+            >
+              <div
+                class="w-20 h-20 bg-brand-navy/5 rounded-2xl flex items-center justify-center mb-6"
+              >
+                <svg
+                  class="w-9 h-9 text-slate-300"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+                  />
+                </svg>
+              </div>
+              <h3 class="font-heading text-xl font-bold text-brand-navy mb-3">
+                Belum Ada Rute
+              </h3>
+              <p class="text-slate-400 text-[14px] max-w-xs leading-relaxed">
+                Pilih minimal satu lokasi tujuan dari panel kiri, kemudian klik
+                <strong class="text-brand-navy"
+                  >Jalankan Algoritma Greedy</strong
+                >
+                untuk melihat hasil optimasi.
+              </p>
+            </div>
+            {% endif %}
+          </main>
+          <!-- /main -->
+        </div>
+        <!-- /grid -->
+      </div>
+      <!-- /content area -->
+    </div>
+    <!-- /main layout -->
+
+    <!-- Footer (copied from index.html for consistency) -->
+    <footer id="tim" class="bg-slate-50 pt-16 pb-12 relative overflow-hidden">
+      <!-- Giant Watermark Text (Typography Latar Belakang) -->
+      <div
+        class="absolute bottom-0 left-0 w-full flex justify-center translate-y-[35%] pointer-events-none select-none z-0"
+      >
+        <span
+          class="text-[18vw] font-heading font-extrabold text-slate-200/40 leading-none tracking-tighter"
+          >SmartRoute</span
+        >
+      </div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <!-- White Card Wrapper -->
+        <div
+          class="bg-white rounded-[2rem] border border-slate-200/60 p-10 md:p-14 shadow-[0_8px_30px_rgb(0,0,0,0.04)]"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 mb-14">
+            <!-- Sisi Kiri: Brand, Deskripsi & Sosial Media -->
+            <div class="lg:col-span-5 flex flex-col">
+              <div class="flex items-center gap-2.5 mb-5">
+                <div
+                  class="w-8 h-8 bg-brand-navy rounded-lg flex items-center justify-center text-white"
+                >
+                  <svg
+                    class="w-4 h-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M13 10V3L4 14h7v7l9-11h-7z"
+                    />
+                  </svg>
+                </div>
+                <span
+                  class="font-sans font-bold text-xl text-slate-900 tracking-tight"
+                  >SmartRoute</span
+                >
+              </div>
+              <p
+                class="text-slate-500 leading-relaxed text-[13px] max-w-sm mb-6"
+              >
+                Sistem ini memberdayakan manajemen logistik untuk merencanakan
+                rute distribusi lebih cepat, mengubah data mentah koordinat
+                menjadi rute terpendek yang jelas.
+              </p>
+              <!-- Social Icons -->
+              <div class="flex gap-4 items-center text-slate-900">
+                <a href="#" class="hover:opacity-60 transition-opacity"
+                  ><svg
+                    class="w-[18px] h-[18px]"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"
+                    /></svg
+                ></a>
+                <a href="#" class="hover:opacity-60 transition-opacity"
+                  ><svg
+                    class="w-[18px] h-[18px]"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      clip-rule="evenodd"
+                      d="M12 7C9.239 7 7 9.239 7 12s2.239 5 5 5 5-2.239 5-5-2.239-5-5-5zm0 8.14A3.14 3.14 0 1112 8.86a3.14 3.14 0 010 6.28zm5.833-8.833a1.167 1.167 0 11-2.334 0 1.167 1.167 0 012.334 0zM12 2c2.717 0 3.056.01 4.122.06 1.065.05 1.79.217 2.428.492a4.888 4.888 0 011.77 1.153 4.902 4.902 0 011.153 1.772c.275.637.442 1.36.49 2.428.05 1.066.061 1.405.061 4.122 0 2.717-.01 3.056-.06 4.122-.05 1.065-.218 1.79-.492 2.428a4.883 4.883 0 01-1.153 1.77 4.902 4.902 0 01-1.772 1.153c-.637.275-1.36.442-2.428.49-1.066.05-1.405.061-4.122.061-2.717 0-3.056-.01-4.122-.06-1.065-.05-1.79-.218-2.428-.492a4.89 4.89 0 01-1.77-1.153 4.902 4.902 0 01-1.153-1.772c-.275-.637-.442-1.36-.49-2.428-.05-1.066-.061-1.405-.061-4.122 0-2.717.01-3.056.06-4.122.05-1.065.218-1.79.492-2.428a4.883 4.883 0 011.153-1.77 4.902 4.902 0 011.772-1.153c.637-.275 1.36-.442 2.428-.49C8.944 2.01 9.283 2 12 2z"
+                    /></svg
+                ></a>
+                <a href="#" class="hover:opacity-60 transition-opacity"
+                  ><svg
+                    class="w-[18px] h-[18px]"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zM7.119 20.452H3.554V9h3.565v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
+                    /></svg
+                ></a>
+                <a href="#" class="hover:opacity-60 transition-opacity"
+                  ><svg
+                    class="w-[18px] h-[18px]"
+                    fill="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      clip-rule="evenodd"
+                      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+                    /></svg
+                ></a>
+              </div>
+            </div>
+
+            <!-- Sisi Kanan: Menu Grid (Product, Resources, Company style) -->
+            <div class="lg:col-span-7 grid grid-cols-2 md:grid-cols-3 gap-8">
+              <!-- Column 1 -->
+              <div>
+                <h4
+                  class="text-slate-900 font-bold mb-5 text-[13px] tracking-wide"
+                >
+                  Modul Sistem
+                </h4>
+                <ul class="space-y-3.5">
+                  <li>
+                    <a
+                      href="#beranda"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >Beranda</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#sistem"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >Fitur Utama</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#cara-kerja"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >Cara Kerja</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#coverage"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >Coverage Area</a
+                    >
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Column 2 -->
+              <div>
+                <h4
+                  class="text-slate-900 font-bold mb-5 text-[13px] tracking-wide"
+                >
+                  Referensi
+                </h4>
+                <ul class="space-y-3.5">
+                  <li>
+                    <a
+                      href="#"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >Dokumentasi API</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >Jurnal Euler</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="https://github.com/hamzskiee/smartroute-optimization"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >GitHub Repo</a
+                    >
+                  </li>
+                  <li>
+                    <a
+                      href="#"
+                      class="text-[13px] text-slate-500 hover:text-slate-900 transition-colors"
+                      >Universitas</a
+                    >
+                  </li>
+                </ul>
+              </div>
+
+              <!-- Column 3 (Tim Pengembang menggantikan "Company") -->
+              <div>
+                <h4
+                  class="text-slate-900 font-bold mb-5 text-[13px] tracking-wide"
+                >
+                  Tim Pengembang
+                </h4>
+                <ul class="space-y-3.5">
+                  <li>
+                    <p class="text-[13px] text-slate-600 font-medium">
+                      Ilham Rizki Setiaguna
+                    </p>
+                    <p class="text-[11px] text-slate-400 font-mono mt-0.5">
+                      NPM: 065123188
+                    </p>
+                  </li>
+                  <li>
+                    <p class="text-[13px] text-slate-600 font-medium">
+                      Salma Dwi Putri
+                    </p>
+                    <p class="text-[11px] text-slate-400 font-mono mt-0.5">
+                      NPM: 065123192
+                    </p>
+                  </li>
+                  <li>
+                    <p class="text-[13px] text-slate-600 font-medium">
+                      Nadya Rahma Qonita
+                    </p>
+                    <p class="text-[11px] text-slate-400 font-mono mt-0.5">
+                      NPM: 065123205
+                    </p>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Divider Halus -->
+          <div class="h-px w-full bg-slate-100 mb-7"></div>
+
+          <!-- Bottom Copyright Bar (Sesuai Referensi) -->
+          <div
+            class="flex flex-col md:flex-row items-center justify-between gap-5"
+          >
+            <p class="text-[11px] font-medium text-slate-500">
+              &copy; 2026 SmartRoute Bogor. All rights reserved.
+            </p>
+            <div class="flex gap-6">
+              <a
+                href="#"
+                class="text-[11px] font-medium text-slate-500 hover:text-slate-900 transition underline underline-offset-[3px] decoration-slate-200 hover:decoration-slate-400"
+                >Privacy Policy</a
+              >
+              <a
+                href="#"
+                class="text-[11px] font-medium text-slate-500 hover:text-slate-900 transition underline underline-offset-[3px] decoration-slate-200 hover:decoration-slate-400"
+                >Terms of Service</a
+              >
+              <a
+                href="#"
+                class="text-[11px] font-medium text-slate-500 hover:text-slate-900 transition underline underline-offset-[3px] decoration-slate-200 hover:decoration-slate-400"
+                >Cookies Settings</a
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+
+          // ════════════════════════════════════════
+          // 1. SLIDER KECEPATAN
+          // ════════════════════════════════════════
+          const speedInput  = document.getElementById("speedInput");
+          const speedSlider = document.getElementById("speedSlider");
+
+          speedSlider.addEventListener("input", () => {
+              speedInput.value = speedSlider.value;
+          });
+          speedInput.addEventListener("input", () => {
+              const v = Math.min(120, Math.max(1, parseInt(speedInput.value) || 30));
+              speedSlider.value = v;
+          });
+
+            // Auto-submit behavior for vehicle configuration changes
+            // Debounced to avoid accidental multiple submits; only submit if at least one location selected
+            const fuelEffInput  = document.getElementById('fuelEffInput');
+            const fuelPriceInput = document.getElementById('fuelPriceInput');
+            const formEl = document.getElementById('optimizerForm');
+            let submitTimer = null;
+            function scheduleSubmit(){
+              // only auto-submit if user has selected at least one location
+              const checked = document.querySelectorAll('.loc-checkbox:checked').length;
+              if (checked === 0) return; // do not submit to avoid error alert
+              if (submitTimer) clearTimeout(submitTimer);
+              submitTimer = setTimeout(() => {
+                formEl.submit();
+              }, 900);
+            }
+
+            // Attach listeners to config inputs
+            const fuelPriceDisplay = document.getElementById('fuelPriceDisplay');
+            [speedInput, speedSlider, fuelEffInput, fuelPriceDisplay].forEach(el => {
+              if (!el) return;
+              el.addEventListener('input', () => {
+                // keep slider/number in sync for speed
+                if (el === speedInput) speedSlider.value = el.value;
+                if (el === speedSlider) speedInput.value = el.value;
+                scheduleSubmit();
+              });
+            });
+
+            // Reset config button: restore defaults and auto-submit
+            const btnReset = document.getElementById('btn-reset-config');
+            if (btnReset){
+              btnReset.addEventListener('click', () => {
+                const defaults = [
+                  {id: 'speedInput'},
+                  {id: 'speedSlider'},
+                  {id: 'fuelEffInput'},
+                  {id: 'fuelPriceInput'},
+                ];
+                defaults.forEach(d => {
+                  const el = document.getElementById(d.id);
+                  if (!el) return;
+                  const def = el.getAttribute('data-default');
+                  if (def === null) return;
+                  if (el.type === 'range' || el.type === 'number') {
+                    el.value = def;
+                  } else {
+                    el.value = def;
+                  }
+                  // sync slider/number pair
+                  if (el.id === 'speedInput') speedSlider.value = el.value;
+                  if (el.id === 'speedSlider') speedInput.value = el.value;
+                });
+                // update live formatted preview and display (if available)
+                try { if (typeof updateFuelPreview === 'function') updateFuelPreview(); } catch(e){}
+                try { if (typeof updateFuelDisplay === 'function') updateFuelDisplay(); } catch(e){}
+                // auto-submit after reset only if at least one location selected
+                const checked = document.querySelectorAll('.loc-checkbox:checked').length;
+                if (checked > 0) setTimeout(() => formEl.submit(), 300);
+              });
+            }
+
+            // Live formatted currency preview for fuel price (Rp with thousand separators)
+            const fuelPricePreview = document.getElementById('fuelPricePreview');
+            function formatIDR(n, decimals = 0){
+              try { return new Intl.NumberFormat('id-ID', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n); }
+              catch(e){ return (decimals>0 ? Number(n).toFixed(decimals) : Math.round(n)).toString(); }
+            }
+            function updateFuelPreview(){
+              if (!fuelPricePreview || !fuelPriceInput) return;
+              const v = Number(String(fuelPriceInput.value).replace(/[^0-9.-]+/g, '')) || 0;
+              fuelPricePreview.textContent = 'Rp ' + formatIDR(v, 0);
+            }
+
+            function setHiddenFromDisplay(){
+              if (!fuelPriceDisplay || !fuelPriceInput) return;
+              const raw = String(fuelPriceDisplay.value).replace(/[^0-9-]/g, '');
+              const v = Number(raw) || 0;
+              fuelPriceInput.value = v;
+            }
+
+            function updateFuelDisplay(){
+              if (!fuelPriceDisplay || !fuelPriceInput) return;
+              const v = Number(String(fuelPriceInput.value).replace(/[^0-9.-]+/g, '')) || 0;
+              fuelPriceDisplay.value = formatIDR(v, 0);
+            }
+
+            if (fuelPriceDisplay) {
+              // when user types, keep hidden value in sync and update preview; also schedule submit
+              fuelPriceDisplay.addEventListener('input', () => {
+                setHiddenFromDisplay();
+                updateFuelPreview();
+                scheduleSubmit();
+              });
+              // on blur, format the display with thousand separators
+              fuelPriceDisplay.addEventListener('blur', () => {
+                updateFuelDisplay();
+              });
+              // on focus, show raw numeric value for easier editing
+              fuelPriceDisplay.addEventListener('focus', () => {
+                if (!fuelPriceInput) return;
+                const v = Number(String(fuelPriceInput.value).replace(/[^0-9.-]+/g, '')) || 0;
+                fuelPriceDisplay.value = String(v);
+              });
+              // initialize display/preview on load
+              updateFuelDisplay();
+              updateFuelPreview();
+            } else if (fuelPriceInput) {
+              // fallback: if display not present, update preview from hidden
+              fuelPriceInput.addEventListener('input', updateFuelPreview);
+              updateFuelPreview();
+            }
+
+          // ════════════════════════════════════════
+          // 2. EXPAND / COLLAPSE PANEL SETTINGS BBM
+          // ════════════════════════════════════════
+          const btnSettings    = document.getElementById("btn-settings");
+          const settingsPanel  = document.getElementById("settings-panel");
+          const settingsChev   = document.getElementById("settings-chevron");
+
+          btnSettings.addEventListener("click", () => {
+              const isOpen = settingsPanel.classList.toggle("open");
+              settingsChev.style.transform = isOpen ? "rotate(180deg)" : "rotate(0deg)";
+          });
+
+          // ════════════════════════════════════════
+          // 3. HITUNG COUNTER CHECKBOX + PILIH SEMUA
+          // ════════════════════════════════════════
+          const checkboxes     = document.querySelectorAll(".loc-checkbox");
+          const selectedCount  = document.getElementById("selectedCount");
+          const btnSelectAll   = document.getElementById("btn-select-all");
+          let   allSelected    = false;
+
+          function updateCount() {
+              const n = document.querySelectorAll(".loc-checkbox:checked").length;
+              selectedCount.textContent = n;
+          }
+
+          checkboxes.forEach(cb => cb.addEventListener("change", updateCount));
+          updateCount(); // inisialisasi
+
+          // Prevent page/viewport from jumping when clicking a location label
+          // Some browsers will try to bring the focused element into view which
+          // causes the main page to scroll and the sidebar scroll position to be lost.
+          const sidebarEl = document.getElementById('sidebar');
+          const labels = document.querySelectorAll('.loc-label');
+          labels.forEach(label => {
+            label.addEventListener('click', (e) => {
+              // keep behaviour accessible but prevent default jump
+              e.preventDefault();
+
+              const forId = label.getAttribute('for');
+              if (!forId) return;
+              const cb = document.getElementById(forId);
+              if (!cb) return;
+
+              // remember sidebar scroll, toggle checkbox, then restore scroll
+              const prevScroll = sidebarEl ? sidebarEl.scrollTop : null;
+              cb.checked = !cb.checked;
+              cb.dispatchEvent(new Event('change', { bubbles: true }));
+              // small timeout to allow browser to settle, then restore
+              if (prevScroll !== null) setTimeout(() => { sidebarEl.scrollTop = prevScroll; }, 0);
+            });
+          });
+
+          btnSelectAll.addEventListener("click", () => {
+              allSelected = !allSelected;
+              // Hanya pilih/hapus yang sedang terlihat (tidak terfilter)
+              const visible = document.querySelectorAll(".loc-item:not([style*='none']) .loc-checkbox");
+              visible.forEach(cb => { cb.checked = allSelected; });
+              btnSelectAll.textContent = allSelected ? "Batal Semua" : "Pilih Semua";
+              btnSelectAll.classList.toggle("all-selected", allSelected);
+              updateCount();
+          });
+
+          // Reset locations button: uncheck all selected locations and update UI
+          const btnResetLocations = document.getElementById('btn-reset-locations');
+          if (btnResetLocations) {
+            btnResetLocations.addEventListener('click', () => {
+              const all = document.querySelectorAll('.loc-checkbox');
+              all.forEach(cb => { cb.checked = false; });
+              allSelected = false;
+              btnSelectAll.textContent = 'Pilih Semua';
+              btnSelectAll.classList.remove('all-selected');
+              updateCount();
+              // Clear route layers from the map and reset view
+              try {
+                if (typeof routeGroup !== 'undefined' && routeGroup && routeGroup.clearLayers) routeGroup.clearLayers();
+                if (typeof map !== 'undefined' && map) {
+                  map.closePopup();
+                  map.setView(defaultCenter, defaultZoom);
+                }
+              } catch(e) { console.warn('reset map error', e); }
+              // If sidebar is currently in mobile drawer, keep it open — do not auto-submit
+            });
+          }
+
+          // ════════════════════════════════════════
+          // 4. PENCARIAN LOKASI REAL-TIME
+          // ════════════════════════════════════════
+          const searchInput = document.getElementById("searchLoc");
+          const locItems    = document.querySelectorAll(".loc-item");
+
+          searchInput.addEventListener("input", () => {
+              const q = searchInput.value.toLowerCase().trim();
+              locItems.forEach(item => {
+                  const name = item.dataset.name || "";
+                  const cat  = item.dataset.category || "";
+                  item.style.display = (name.includes(q) || cat.includes(q)) ? "" : "none";
+              });
+              // Reset select-all state when filter changes
+              allSelected = false;
+              btnSelectAll.textContent = "Pilih Semua";
+              btnSelectAll.classList.remove("all-selected");
+          });
+
+            // ════════════════════════════════════════
+            // CATEGORY CTA FILTERS
+            // ════════════════════════════════════════
+            const catButtons = document.querySelectorAll('.cat-cta');
+            function setActiveCatBtn(activeBtn) {
+              catButtons.forEach(b => {
+                b.classList.remove('active-cat');
+                b.classList.remove('bg-brand-green','text-white','border-brand-green');
+                b.style.backgroundColor = '';
+                b.style.color = '';
+                b.style.borderColor = '';
+              });
+              if (activeBtn) {
+                activeBtn.classList.add('active-cat');
+              }
+            }
+              // set default active = Semua on load
+              const defaultAllBtn = document.querySelector('.cat-cta[data-cat="all"]');
+              if (defaultAllBtn) setActiveCatBtn(defaultAllBtn);
+            catButtons.forEach(btn => {
+              btn.addEventListener('click', () => {
+                const cat = btn.getAttribute('data-cat') || 'all';
+                // clear search input for clarity
+                if (searchInput) searchInput.value = '';
+                // show/hide items
+                locItems.forEach(item => {
+                  const itemCat = (item.dataset.category || '').toLowerCase();
+                  if (cat === 'all' || itemCat === cat) {
+                    item.style.display = '';
+                  } else {
+                    item.style.display = 'none';
+                  }
+                });
+                // reset select-all state
+                allSelected = false;
+                btnSelectAll.textContent = 'Pilih Semua';
+                btnSelectAll.classList.remove('all-selected');
+                setActiveCatBtn(btn);
+                // scroll sidebar to top so filtered items are visible
+                if (sidebarEl) sidebarEl.scrollTop = 0;
+              });
+            });
+
+          // ════════════════════════════════════════
+          // 5. VALIDASI FORM SEBELUM SUBMIT
+          // ════════════════════════════════════════
+          const form      = document.getElementById("optimizerForm");
+          const submitBtn = document.getElementById("submitBtn");
+
+          form.addEventListener("submit", (e) => {
+              const checked = document.querySelectorAll(".loc-checkbox:checked").length;
+              if (checked === 0) {
+                  e.preventDefault();
+                  alert("Pilih minimal satu lokasi tujuan sebelum menjalankan algoritma.");
+                  return;
+              }
+              // Loading state pada tombol
+              submitBtn.disabled = true;
+              submitBtn.innerHTML = `
+                  <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+                  </svg>
+                  Menghitung Rute...`;
+          });
+
+          // ════════════════════════════════════════
+          // 6. SCROLL REVEAL
+          // ════════════════════════════════════════
+          const reveals = document.querySelectorAll(".reveal");
+          const revealObs = new IntersectionObserver((entries, obs) => {
+              entries.forEach(entry => {
+                  if (entry.isIntersecting) {
+                      entry.target.classList.add("active");
+                      obs.unobserve(entry.target);
+                  }
+              });
+          }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+          reveals.forEach(el => revealObs.observe(el));
+
+          // ════════════════════════════════════════
+          // 7. LEAFLET MAP
+          // ════════════════════════════════════════
+
+          // Ambil data rute dari Jinja2 (disuntikkan sebagai JSON)
+          const routeCoords = {{ route_coords | default([]) | tojson }};
+          const routeNames  = {{ route_names  | default([]) | tojson }};
+          const routeStops  = {{ route | default([]) | tojson }};
+
+          // Pusat peta default = Kota Bogor
+          const defaultCenter = [-6.5950, 106.8166];
+          const defaultZoom   = 12;
+
+            const map = L.map("map", {
+              zoomControl:       true,
+              scrollWheelZoom:   true,
+              attributionControl: false,
+            }).setView(defaultCenter, defaultZoom);
+
+            // Group for route-specific layers so we can clear them on reset
+            const routeGroup = L.layerGroup().addTo(map);
+
+          // Tile layer — CartoDB Voyager (sama dengan index.html)
+          L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+              attribution: "&copy; OpenStreetMap contributors",
+              maxZoom: 19,
+          }).addTo(map);
+
+          // ── Fungsi buat icon custom ──────────────────────────────
+          function makeWarehouseIcon() {
+              return L.divIcon({
+                  className: "",
+                  html: `<div class="warehouse-badge">
+                             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="#0b1221" stroke-width="2.5">
+                                 <path stroke-linecap="round" stroke-linejoin="round"
+                                     d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                             </svg>
+                         </div>`,
+                  iconSize:   [32, 32],
+                  iconAnchor: [16, 16],
+              });
+          }
+
+          function makeStopIcon(num) {
+              return L.divIcon({
+                  className: "",
+                  html: `<div class="stop-badge">${num}</div>`,
+                  iconSize:   [28, 28],
+                  iconAnchor: [14, 14],
+              });
+          }
+
+          // ── Plot rute Greedy ─────────────────────────────────────
+          if (routeCoords.length > 0) {
+
+              // Polyline rute Greedy
+              L.polyline(routeCoords, {
+                  color:     "#9df321",
+                  weight:    3.5,
+                  opacity:   0.85,
+                  dashArray: null,
+                  lineJoin:  "round",
+              }).addTo(routeGroup);
+
+              // Garis putus-putus balik ke gudang (segmen terakhir)
+              if (routeCoords.length >= 2) {
+                  L.polyline(
+                      [routeCoords[routeCoords.length - 2], routeCoords[routeCoords.length - 1]],
+                      { color: "#9df321", weight: 2.5, opacity: 0.5, dashArray: "8 6" }
+                  ).addTo(routeGroup);
+              }
+
+              // Markers
+              routeStops.forEach((stop, i) => {
+                  if (!stop.latitude || !stop.longitude) return;
+
+                  const latlng = [stop.latitude, stop.longitude];
+
+                  if (stop.is_warehouse) {
+                      const icon = makeWarehouseIcon();
+                      const label = stop.stop_number === 0 ? "Gudang Keberangkatan" : "Gudang Kedatangan";
+                        L.marker(latlng, { icon })
+                          .addTo(routeGroup)
+                          .bindPopup(`
+                              <div style="font-family:'Poppins',sans-serif;">
+                                  <p style="font-size:11px;color:#9df321;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 4px;">${label}</p>
+                                  <p style="font-size:14px;font-weight:800;color:#0b1221;margin:0 0 2px;">${stop.name}</p>
+                                  <p style="font-size:11px;color:#94a3b8;margin:0;">ID: ${stop.id}</p>
+                              </div>
+                          `);
+                  } else {
+                        const icon = makeStopIcon(stop.stop_number);
+                        L.marker(latlng, { icon })
+                          .addTo(routeGroup)
+                          .bindPopup(`
+                              <div style="font-family:'Poppins',sans-serif;">
+                                  <p style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 4px;">Pengiriman ke-${stop.stop_number}</p>
+                                  <p style="font-size:14px;font-weight:800;color:#0b1221;margin:0 0 2px;">${stop.name}</p>
+                                  <p style="font-size:11px;color:#94a3b8;margin:0;font-family:monospace;">ID: ${stop.id}</p>
+                              </div>
+                          `);
+                  }
+              });
+
+              // Fit bounds ke semua koordinat rute
+                map.fitBounds(routeCoords, { padding: [40, 40] });
+
+                // After fitting bounds, ensure map recalculates size and
+                // on small screens automatically scroll the map into view
+                setTimeout(() => {
+                  try { map.invalidateSize(); } catch (e) { console.warn('invalidateSize error', e); }
+                }, 250);
+
+                if (window.innerWidth <= 768) {
+                  const mapEl = document.getElementById('map');
+                  if (mapEl) {
+                    const nav = document.getElementById('navbar');
+                    const navH = nav ? nav.getBoundingClientRect().height : 0;
+                    const extra = 12; // small gap
+
+                    // If the map is already near the top (below nav), avoid scrolling
+                    const rectTop = mapEl.getBoundingClientRect().top;
+                    if (rectTop <= navH + extra + 8) {
+                      // already visible under the navbar; small tolerance
+                    } else {
+                      // desired scroll position (clamped so we don't overshoot document height)
+                      const desiredTop = Math.max(0, Math.floor(mapEl.getBoundingClientRect().top + window.scrollY - (navH + extra)));
+                      const maxTop = Math.max(0, document.body.scrollHeight - window.innerHeight);
+                      const finalTop = Math.min(desiredTop, maxTop);
+                      window.scrollTo({ top: finalTop, behavior: 'smooth' });
+                    }
+                  }
+                }
+
+          } else {
+              // Tidak ada rute — tampilkan semua lokasi sebagai titik abu-abu
+              const allLocs = {{ locations | default([]) | tojson }};
+              const wh      = {{ warehouse | default(None) | tojson }};
+
+              if (wh && wh.latitude && wh.longitude) {
+                  L.marker([wh.latitude, wh.longitude], { icon: makeWarehouseIcon() })
+                      .addTo(map)
+                      .bindPopup(`<b style="font-family:'Poppins',sans-serif;">${wh.name}</b><br><span style="font-size:11px;color:#64748b;">Gudang Pusat</span>`);
+              }
+
+              const dotIcon = L.divIcon({
+                  className: "",
+                  html: `<div style="width:10px;height:10px;background:#cbd5e1;border:2px solid #fff;border-radius:50%;box-shadow:0 2px 6px rgba(0,0,0,0.12);"></div>`,
+                  iconSize:   [10, 10],
+                  iconAnchor: [5, 5],
+              });
+
+              allLocs.forEach(loc => {
+                  if (!loc.latitude || !loc.longitude) return;
+                  L.marker([loc.latitude, loc.longitude], { icon: dotIcon })
+                      .addTo(map)
+                      .bindPopup(`<b style="font-family:'Poppins',sans-serif;font-size:13px;">${loc.name}</b><br><span style="font-size:11px;color:#64748b;font-family:monospace;">${loc.id}</span>`);
+              });
+          }
+
+              // ── Manual route layer (dibuat tapi tidak ditambahkan ke map otomatis) ──
+              const manualCoords = {{ manual_coords | default([]) | tojson }};
+              const manualStops  = {{ manual_route  | default([]) | tojson }};
+              const manualGroup  = L.layerGroup();
+
+              if (manualCoords.length > 0) {
+                // Polyline manual (abu-abu)
+                L.polyline(manualCoords, {
+                  color:     "#94a3b8",
+                  weight:    3,
+                  opacity:   0.9,
+                  dashArray: "6 6",
+                  lineJoin:  "round",
+                }).addTo(manualGroup);
+
+                // Markers untuk rute manual
+                manualStops.forEach((stop, i) => {
+                  if (!stop.latitude || !stop.longitude) return;
+                  const latlng = [stop.latitude, stop.longitude];
+                  if (stop.is_warehouse) {
+                    L.marker(latlng, { icon: makeWarehouseIcon() })
+                    .addTo(manualGroup)
+                    .bindPopup(`<div style="font-family:'Poppins',sans-serif;"><p style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 4px;">Gudang</p><p style="font-size:14px;font-weight:800;color:#0b1221;margin:0 0 2px;">${stop.name}</p></div>`);
+                  } else {
+                    const icon = makeStopIcon(stop.stop_number);
+                    L.marker(latlng, { icon })
+                    .addTo(manualGroup)
+                    .bindPopup(`<div style="font-family:'Poppins',sans-serif;"><p style="font-size:11px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;margin:0 0 4px;">Pengiriman ke-${stop.stop_number}</p><p style="font-size:14px;font-weight:800;color:#0b1221;margin:0 0 2px;">${stop.name}</p></div>`);
+                  }
+                });
+              }
+
+              // Toggle button handler — tambah / hapus manualGroup dari map
+              const btnToggle = document.getElementById('btn-toggle-manual');
+              if (btnToggle) {
+                btnToggle.addEventListener('click', () => {
+                  if (map.hasLayer(manualGroup)) {
+                    map.removeLayer(manualGroup);
+                    btnToggle.textContent = 'Tampilkan Rute Manual';
+                    btnToggle.classList.remove('bg-slate-800','text-white');
+                  } else {
+                    manualGroup.addTo(map);
+                    // zoom/focus ke manual jika greedy tidak ada
+                    if (!map.hasLayer(routeGroup) && manualCoords.length > 0) {
+                      map.fitBounds(manualCoords, { padding: [40,40] });
+                    }
+                    btnToggle.textContent = 'Sembunyikan Rute Manual';
+                    btnToggle.classList.add('bg-slate-800','text-white');
+                  }
+                });
+              }
+
+            // Animate stat counters when route is present
+            (function animateStats(){
+              try {
+                const statEls = document.querySelectorAll('.stat-num[data-target]');
+                if (!statEls || statEls.length === 0) return;
+
+                statEls.forEach(el => {
+                  const raw = el.getAttribute('data-target');
+                  if (!raw) return;
+                  const target = Number(String(raw).replace(/,/g, '')) || 0;
+                  const decimals = (String(raw).includes('.') ? Math.min(2, (String(raw).split('.')[1]||'').length) : 0);
+                  const duration = 1600; // ms — slower for smoothness
+                  const start = 0;
+                  const startTime = performance.now();
+
+                  const formatter = new Intl.NumberFormat('id-ID', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+
+                  function tick(now){
+                    const progress = Math.min(1, (now - startTime) / duration);
+                    const value = start + (target - start) * easeOutCubic(progress);
+                    // write formatted value but keep unit span
+                    try {
+                      const formatted = formatter.format(decimals > 0 ? Number(value.toFixed(decimals)) : Math.round(value));
+                      el.firstChild && (el.firstChild.nodeValue = formatted);
+                    } catch (e){
+                      el.firstChild && (el.firstChild.nodeValue = Math.round(value).toLocaleString());
+                    }
+                    if (progress < 1) requestAnimationFrame(tick);
+                  }
+
+                  function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }
+
+                  // initialize to formatted 0 then animate
+                  try { el.firstChild && (el.firstChild.nodeValue = new Intl.NumberFormat('id-ID', {minimumFractionDigits: decimals, maximumFractionDigits: decimals}).format(0)); } catch(e) { if (el.firstChild) el.firstChild.nodeValue = '0'; }
+                  requestAnimationFrame(tick);
+                });
+              } catch (e){ console.warn('animateStats error', e); }
+            })();
+
+        // Mobile drawer behavior: move the real sidebar into the drawer on small screens
+        const btnOpenMobile = document.getElementById('btn-open-sidebar-mobile');
+        const mobileDrawer = document.getElementById('mobileDrawer');
+        const btnCloseDrawer = document.getElementById('btn-close-drawer');
+        const drawerOverlay = document.getElementById('drawerOverlay');
+        const mobileSidebarContent = document.getElementById('mobileSidebarContent');
+        const sidebar = document.getElementById('sidebar');
+        let sidebarPlaceholder = null;
+
+        function openDrawer(){
+          if (!sidebar) return;
+          if (!sidebarPlaceholder){
+            sidebarPlaceholder = document.createElement('div');
+            sidebarPlaceholder.id = 'sidebarPlaceholder';
+            sidebar.parentNode.insertBefore(sidebarPlaceholder, sidebar);
+          }
+          mobileSidebarContent.appendChild(sidebar);
+          mobileDrawer.classList.add('open');
+          document.body.classList.add('no-scroll');
+          // map may be hidden/resize changed when sidebar is moved into drawer
+          try { if (typeof map !== 'undefined' && map) setTimeout(() => map.invalidateSize(), 220); } catch(e){ }
+        }
+
+        function closeDrawer(){
+          if (!sidebar) return;
+          const ph = document.getElementById('sidebarPlaceholder');
+          if (ph){
+            ph.parentNode.insertBefore(sidebar, ph);
+            ph.remove();
+            sidebarPlaceholder = null;
+          }
+          mobileDrawer.classList.remove('open');
+          document.body.classList.remove('no-scroll');
+          // restore/resize map after sidebar returns to layout
+          try { if (typeof map !== 'undefined' && map) setTimeout(() => map.invalidateSize(), 220); } catch(e){ }
+        }
+
+        if (btnOpenMobile) btnOpenMobile.addEventListener('click', openDrawer);
+        if (btnCloseDrawer) btnCloseDrawer.addEventListener('click', closeDrawer);
+        if (drawerOverlay) drawerOverlay.addEventListener('click', closeDrawer);
+        window.addEventListener('resize', () => { if (window.innerWidth >= 1024) closeDrawer(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
+
+        }); // end DOMContentLoaded
+    </script>
+  </body>
+</html>
